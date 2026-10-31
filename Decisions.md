@@ -1,0 +1,17 @@
+> Generated from [`docs/adr/`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/) — edit that file, not this page.
+
+# Architecture decision records
+
+Non-obvious decisions are recorded as ADRs (working rule 5).
+
+| Decision | ADR | Status |
+|---|---|---|
+| [CPU engine: custom Rust ARMv7E-M interpreter](ADR-0001-cpu-engine) | 0001 | Accepted |
+| [Loading firmware by URL: CORS findings and proxy](ADR-0002-cors-and-proxy) | 0002 | Accepted |
+| [Hosting: one Cloudflare Worker with static assets](ADR-0003-hosting) | 0003 | Accepted |
+| [UI framework: Preact](ADR-0004-ui-framework) | 0004 | Accepted |
+| [Pinned firmware versions and the no-binaries rule](ADR-0005-firmware-pinning) | 0005 | Accepted |
+| [No analytics for now](ADR-0006-no-analytics) | 0006 | Accepted |
+| [FP context stacking is eager, not lazy](ADR-0007-eager-fp-stacking) | 0007 | Accepted |
+| [Floating point follows the ARM pseudocode, not the host](ADR-0008-fp-semantics) | 0008 | Accepted |
+| [Unmodelled hardware: read-as-zero, write-ignored, always reported](ADR-0009-unmodelled-hardware) | 0009 | Accepted |
