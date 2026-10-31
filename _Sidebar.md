@@ -16,3 +16,5 @@
   - [[0007|ADR-0007-eager-fp-stacking]]
   - [[0008|ADR-0008-fp-semantics]]
   - [[0009|ADR-0009-unmodelled-hardware]]
+  - [[0010|ADR-0010-svd-register-files]]
+  - [[0011|ADR-0011-cpu2-not-emulated]]

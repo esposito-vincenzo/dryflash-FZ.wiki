@@ -15,3 +15,5 @@ Non-obvious decisions are recorded as ADRs (working rule 5).
 | [FP context stacking is eager, not lazy](ADR-0007-eager-fp-stacking) | 0007 | Accepted |
 | [Floating point follows the ARM pseudocode, not the host](ADR-0008-fp-semantics) | 0008 | Accepted |
 | [Unmodelled hardware: read-as-zero, write-ignored, always reported](ADR-0009-unmodelled-hardware) | 0009 | Accepted |
+| [Peripheral registers come from the SVD; behaviour is added per peripheral](ADR-0010-svd-register-files) | 0010 | Accepted |
+| [CPU2 is not emulated; the firmware's "C2 startup failed" path is used](ADR-0011-cpu2-not-emulated) | 0011 | Accepted |
