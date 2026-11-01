@@ -18,3 +18,4 @@
   - [[0009|ADR-0009-unmodelled-hardware]]
   - [[0010|ADR-0010-svd-register-files]]
   - [[0011|ADR-0011-cpu2-not-emulated]]
+  - [[0012|ADR-0012-cpu2-fus-model]]

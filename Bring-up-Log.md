@@ -228,8 +228,9 @@ no unmapped access (CI checks 10 s).
   string in flash. Boot loops stop the run (default: 5 resets within 30 s virtual).
 - OTP provisioned with board data in the `FuriHalVersionOTPv2` layout (target 7, version 12,
   region World, name "dryflash"); these are the virtual-device settings of BRIEF §5.1.
-- USART1 stays silent by design: `furi_log_puts` only writes to registered log handlers
-  (furi/core/log.c), and with default settings none is attached to the serial port.
+- ~~USART1 stays silent by design~~ **Wrong — corrected in M3.** The boot tool printed
+  `usart[0]`, which was LPUART1: peripheral models were indexed in address order. USART1 does
+  carry the firmware log from the first `furi_hal_*_init` (see M3).
 
 ### Performance (Apple M5, native)
 
@@ -269,3 +270,162 @@ cargo run --release -p dryflash-core --example boot -- \
   --elf firmware/cache/official/flipper-z-f7-firmware-1.5.1.elf --cpu2-start 0x080D7000 --cycles 3840000000
 cargo test --workspace --release -- --include-ignored
 ```
+
+## M3 — First visible MVP
+
+### Checkpoint 1 — display, buttons, LEDs in the core
+
+- **ST7567 on SPI2** (board/st7567.rs): 132×9-page RAM, page/column addressing, start line,
+  SEG/COM reverse, inverse/all-on, contrast, reset on a falling RST edge. A byte is routed to the
+  controller when CS (PC11) is low; A0 (PB1) selects data/command (furi_hal_resources.c,
+  furi_hal_spi_config.c). The firmware's default orientation is ADC normal + COM reverse (`A0`,
+  `C8`), x offset 0, so glass pixel (x, y) is SEG x, line y.
+- **LP5562 at 0x30 on I2C1** (board/lp5562.rs): registers, LED map, chip enable, the three
+  program engines evaluated lazily against virtual time (ramp/wait/set PWM/branch/end as used
+  by `lp5562_execute_ramp`/`_blink`). White is the LCD backlight.
+- **Buttons** (board::Button): Up PB10, Down PC6, Right PB12, Left PB11, Back PC13 active low
+  with pull-ups; OK PH3 active high with pull-down. A press drives the pin; level changes raise
+  EXTI edges on the line's port selected by `SYSCFG_EXTICRx`.
+- **Bug fixed (since M2): SPI and USART models were indexed by address**, so `spi[0]` was SPI2
+  and `usart[0]` LPUART1 — the USART1 and LPUART1 NVIC lines were swapped and the boot tool
+  printed the wrong port. Fixed indices now (SPI1/SPI2, USART1/LPUART1).
+- **USART1 log** is now visible (3.2 KB in 10 s): HAL init, gauge data-memory provisioning on a
+  fresh BQ27220 ("Incorrect configuration data, reset needed" → "Updating data memory", as on a
+  new board), "Boot mode 0, starting services", "Startup complete", animation
+  `L1_NoSd_128x49`, "C2 startup failed".
+- **Result:** at 5 s the LCD shows the Desktop with the "Need an SD card" animation, status bar
+  and battery; backlight 252/255. `boot --png` writes a 4× screenshot.
+- **Input path verified to the GUI:** OK → PH3 → EXTI3 → `EXTI3_IRQHandler` → `input_isr` →
+  input service debounce → `furi_pubsub_publish` (Press, Short, Release) →
+  `view_dispatcher_input_callback`.
+
+### Finding: without CPU2 the Desktop deadlocks (ADR-0011 assumption broken)
+
+`desktop_srv` never reaches `view_dispatcher_run`, so the Desktop never handles input. It
+blocks in `furi_hal_crypto_enclave_verify` → `furi_hal_crypto_enclave_load_key`
+(targets/f7/furi_hal/furi_hal_crypto.c): the function takes `furi_hal_crypto_mutex`, and when
+`furi_hal_bt_is_alive()` is false it leaves through `break` **without releasing the mutex**; the
+next key slot waits on the same non-recursive mutex forever. On hardware CPU2 is always alive,
+so this path is never taken there. ADR-0011 ("the firmware supports a missing CPU2") is
+therefore wrong for the UI.
+
+The firmware does support a CPU2 that is alive but has no usable radio stack
+(furi_hal_bt.c: "Unsupported radio stack — Don't stop SHCI for crypto enclave support"):
+`ble_glue_is_alive()` is true once the C2 ready system event arrives
+(`ble_sys_user_event_callback`), and FUS key commands get SHCI responses.
+
+### Checkpoint 1b — CPU2 as a FUS without wireless stack (ADR-0012)
+
+- Transport layer read from the pinned `lib/stm32wb_copro` (commit `133182d`, fetched into
+  `firmware/cache/src/stm32wb_copro`; the sparse firmware clone has no submodules):
+  reference table at `SRAM2A_BASE + IPCCDBA*4` (IPCCDBA reads 0 → `TL_RefTable` at 0x20030000),
+  system command/response on IPCC channel 2 (CPU1 spins on the flag), system events on the queue
+  in `TL_SysTable`, buffer release on channel 4.
+- Model (`core/src/bus/cpu2.rs`): on C2BOOT writes the FUS device-info table and posts the ready
+  event (`FUS_FW_RUNNING`); `FUS_GET_STATE` → idle; every other SHCI command → status 0x01.
+- Firmware log now: "Core2 started", "C2 boot completed, mode: FUS",
+  "Core2: FUS: 1.2.0 … Stack: 0.0.0", "Stack isn't installed!", "Radio stack start failed",
+  "Secure Enclave verification failed: total 0, valid 0". SHCI opcodes seen: 0xFC59
+  (`FUS_LOAD_USR_KEY`), and 0xFC79 (`SetSystemClock`) until Legacy sleep was preset.
+- **Sleep:** with CPU2 alive the idle task uses STOP2, which asks CPU2 for `SetSystemClock`
+  (stack ≥ 1.20 only); the FUS refuses, `furi_hal_power_deep_sleep` returns before WFI and idle
+  spins (640 M instructions in 640 M cycles, 45 MIPS, slower than real time). The virtual device
+  now ships with Sleep Method = Legacy in the RTC backup domain (maintainer decision, ADR-0012):
+  plain WFI, fast-forward works again.
+- **Result:** the firmware is interactive. At 5 s: "No Factory Keys Found / Secure Enclave is
+  damaged" popup (the firmware's own); Back → Desktop ("Need an SD card" animation); OK → main
+  menu (Apps, Sub-GHz, 125 kHz RFID, NFC, …); Down moves the selection. No faults, no unmapped
+  accesses, no resets.
+
+### Performance (Apple M5, native)
+
+| Workload | M2 | M3 CP1 | M3 CP1b |
+|---|---|---|---|
+| Official 1.5.1, 10 s virtual | — | 97 MIPS, 2.5 s wall | 135 MIPS, 1.2 s wall (163 M instructions) |
+
+### Demo
+
+```sh
+node scripts/fetch-firmware.mjs official --elf
+cargo run --release -p dryflash-core --example boot -- \
+  firmware/cache/official/f7-update-1.5.1/firmware.dfu \
+  --elf firmware/cache/official/flipper-z-f7-firmware-1.5.1.elf --cpu2-start 0x080D7000 --png screen.png
+cargo test --workspace --release -- --include-ignored
+```
+
+### Checkpoint 2 — wasm bindings, Web Worker, web app
+
+- `core-wasm` (wasm-bindgen 0.2.130, pinned together with the CLI): `Emulator` with `load_dfu`,
+  `power_on`, `run`, `set_button`, `frame` (1 KiB, 1 bpp), `lights`, `take_log`,
+  `fidelity_json`, `crashes_json`, `digest_text`, `set_legacy_sleep`. `scripts/build-wasm.sh`
+  generates bindings for `web/` and `runner/` (git-ignored); CI builds them before the web job.
+- Worker (`web/src/emu/worker.ts`): slices of ≤ 12 ms wall time, steps of ≤ 5 ms virtual;
+  1× pacing locked to the wall clock with a 250 ms backlog cap (no catch-up bursts); Turbo runs
+  flat out. Frames are posted only when the display changed, as transferable buffers.
+- **Minimum press time (40 ms virtual).** A key tap whose press and release reach the worker
+  between two slices was invisible to the firmware: the input service debounces over
+  `INPUT_DEBOUNCE_TICKS` = 4 ms (furi_hal_resources.h). Releases are now held back until the
+  button has been down 40 ms of virtual time.
+- Web app: LCD canvas (backlight tint from the LP5562 white channel), on-screen keys and
+  keyboard (arrows, Enter/Space = OK, Backspace/Esc = Back), drag & drop or file picker for
+  `.dfu` (file stays in the browser), pause/resume, power cycle, Turbo, the Sleep-method
+  setting, firmware log, hardware fidelity table, positioning text and disclaimer; EN/IT.
+- Verified in a browser (built-in Chromium pane, dev server): official 1.5.1 boots to the
+  popup at 1× real time; Esc → Desktop, Enter → menu, ↓ ↓ → NFC, on-screen Back → Desktop;
+  Turbo ≈ 10× on the idle Desktop; no console errors; 375 px layout without horizontal scroll.
+- Production build: 349 KB wasm (123 KB gzip), 24 KB JS, 8 KB worker.
+
+### wasm speed (Node 23 / V8, Apple M5)
+
+| Workload | M0 | M2 | M3 CP2 |
+|---|---|---|---|
+| ADR-0001 CPU benchmark | 158 MIPS | ~138 MIPS | 137 MIPS |
+| Official 1.5.1, 10 s virtual (wasm, `core-wasm`) | — | — | 95 MIPS, 1.7 s wall (5.8× real time) |
+
+The benchmark has not returned to the M0 figure (peripheral dispatch and the M2 bus model sit on
+the hot path). It does not limit M3: the real firmware runs at 5.8× real time in V8. Kept open
+as a performance item rather than chased now.
+
+### IWDG
+
+Not enabled by firmware 1.5.1: no IWDG register is accessed in 60 s virtual from power-on (boot
+tool digest, Desktop idle); it stays register file only and is listed as such in the fidelity table. To be
+modelled when a firmware starts it.
+
+### Checkpoint 3 — deployment
+
+- `proxy/wrangler.jsonc`: Worker `app`, static assets from `web/dist`, `workers.dev` and preview
+  URLs on; wrangler 4.156.0 pinned in the `proxy` workspace.
+- `web/public/_headers`: CSP (`script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, no
+  inline scripts or styles), `nosniff`, `no-referrer`, immutable caching for hashed assets; no
+  COOP/COEP.
+- Verified locally with `wrangler dev` (workerd): the page loads, the wasm core initialises under
+  the CSP (fidelity table filled from the core), headers present, `_headers` not served (404).
+- CI job `deploy` (after rust, cpu-fuzz, web, licences): `main` → `wrangler deploy`; pull requests
+  from this repository → preview version `pr-<n>`. Needs the repository secrets of
+  docs/DEPLOY.md; the preview URL is recorded here once live.
+- First CI run (PR #1): token and account accepted, all checks green, but `wrangler versions
+  upload` refuses a Worker that does not exist yet. Only `wrangler deploy` creates it, and that
+  publishes production, reserved for `main`. The preview step now reports this one case as a
+  warning; PR #1 therefore has no preview, and the first live check is production after merge.
+
+### M3 closed
+
+- Live: **https://app.dryflash.workers.dev** (first deploy from `5263cf1`, version
+  `ae064fe7-e3b2-40fd-b6cd-18d8c870173b`).
+- Checked on the live site from the built-in browser: HTTP 200, CSP and other headers present, no
+  COOP/COEP, wasm core initialised under the CSP (fidelity table filled), no console errors.
+- The built-in browser cannot drop files, so the firmware itself was run on the live site by the
+  maintainer: official 1.5.1 `firmware.dfu` dropped on the page, popup, Desktop and menu navigation
+  with the keyboard work. Definition of done met.
+- Not exercised yet: pull request previews (PR #1 predates the Worker; the path runs for the first
+  time on the next pull request).
+
+Known limits at the end of M3: no SD card or `.tgz` (M4), no Bluetooth and no factory keys
+(ADR-0012), wasm CPU benchmark at 137 MIPS vs 158 in M0.
+
+### Demo
+
+Open https://app.dryflash.workers.dev and drop a `firmware.dfu` on the page (official update
+package, after `node scripts/fetch-firmware.mjs official`:
+`firmware/cache/official/f7-update-1.5.1/firmware.dfu`). Esc closes the popup, Enter opens the menu.

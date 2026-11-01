@@ -44,22 +44,23 @@ into `furi_hal_init_early`; tests green; digest shows the next gaps (BRINGUP_LOG
   (ns) and peripheral events on the CPU loop and WFI fast-forward
 - ☑ RCC (clock tree, ready flags, reset flags, backup domain), GPIO, EXTI, I2C, SPI, USART/LPUART,
   RTC (calendar, backup registers), HSEM, IPCC, RNG (deterministic), LPTIM1/2 (tickless idle)
-- ☑ CPU2: not emulated, firmware's "C2 startup failed" path (ADR-0011)
+- ☑ CPU2: not emulated, firmware's "C2 startup failed" path (ADR-0011; superseded in M3 by ADR-0012)
 - ☑ Board: BQ27220 fuel gauge, BQ25896 charger on I2C1; OTP provisioned with board data
 - ☑ Furi crash record decoding (RTC BKP4R) and boot-loop detection
 - ☑ Boot test: reset vector → `flipper_init`, then 10 s with no fault or reset
 - → M4: FLASH controller program/erase + option bytes (only the updater writes flash in 1.5.1)
-- → M3: wasm speed back to the M0 level; IWDG
+- → M3: wasm speed back to the M0 level; IWDG (status in BRINGUP_LOG M3 CP2)
 - → backlog: detailed instruction cycle model
 
 **DoD met:** Furi kernel starts, services start, no boot loop (BRINGUP_LOG § M2).
 
 ## M3 — First visible MVP
 
-- ☐ ST7567, buttons + EXTI, LP5562 backlight/LED
-- ☐ `core-wasm` bindings + Web Worker host (slices, throttle, Turbo, transferable frames)
-- ☐ Minimal web UI: drag & drop `.dfu`, LCD canvas, keyboard + on-screen buttons, fidelity table, honest-positioning text, disclaimer
-- ☐ Deploy preview (host per §14 answer)
+- ☑ ST7567, buttons + EXTI, LP5562 backlight/LED
+- ☑ CPU2 as a FUS without wireless stack; virtual device with Legacy sleep (ADR-0012)
+- ☑ `core-wasm` bindings + Web Worker host (slices, 1× pacing, Turbo, transferable frames, minimum press time)
+- ☑ Minimal web UI: drag & drop `.dfu`, LCD canvas, keyboard + on-screen buttons, fidelity table, honest-positioning text, disclaimer, virtual-device setting, firmware log
+- ☑ Deployed: https://app.dryflash.workers.dev (one Cloudflare Worker, CI deploy after all checks, docs/DEPLOY.md)
 
 **DoD:** Desktop rendered in the browser, menus navigable with the keyboard, preview URL live.
 
