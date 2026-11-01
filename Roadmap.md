@@ -66,17 +66,18 @@ into `furi_hal_init_early`; tests green; digest shows the next gaps (BRINGUP_LOG
 
 ## M4 — SD card + `.tgz`
 
-- ☐ FLASH controller: unlock, program, page erase, option bytes (moved from M2)
-- ☐ SD SPI protocol, FAT32 image (OPFS / IndexedDB fallback)
-- ☐ `.tgz` + `update.fuf`; resources as `resources.ths` (heatshrink + tar) or `resources.tar.gz`, unpacked to `/ext`
-- ☐ Apps (`.fap`) launch from SD
-- ☐ Real OTA install mode via the firmware's own updater (RAM execution, option bytes)
+- ☑ FLASH controller: unlock, program, page erase, option bytes (moved from M2)
+- ☑ SD SPI protocol, FAT32 card (ADR-0013), saved in the browser (OPFS, IndexedDB fallback)
+- ☑ `.tgz` + `update.fuf`; resources as `resources.ths` (heatshrink + tar) or `resources.tar.gz`, unpacked to `/ext`, also from the web app
+- ☑ Apps (`.fap`) launch from SD
+- ☑ Real OTA install mode via the firmware's own updater (RAM execution, option bytes); radio stack left out (ADR-0014)
 
 **DoD:** official `.tgz` quick-installs and runs apps from SD; Real OTA install succeeds on the official firmware.
 
 ## M5 — Web app complete
 
-- ☐ Full layout and panels (BRIEF §9), profiles + export/import + factory reset
+- ☑ Virtual devices: flash, option bytes, card and settings per device; export/import, factory reset
+- ☐ Full layout and panels (BRIEF §9)
 - ☐ Screenshot, GIF/WebM recording
 - ☐ `?fw=` / `?elf=` / `mode` / `autoboot` / `device` URL loading + `/proxy` deployed
 - ☐ `/embed` + embed API + `docs/EMBED.md` + "Try in browser" badge

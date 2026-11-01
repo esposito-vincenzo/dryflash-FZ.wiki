@@ -19,3 +19,5 @@
   - [[0010|ADR-0010-svd-register-files]]
   - [[0011|ADR-0011-cpu2-not-emulated]]
   - [[0012|ADR-0012-cpu2-fus-model]]
+  - [[0013|ADR-0013-sd-card-storage]]
+  - [[0014|ADR-0014-real-ota-without-radio]]

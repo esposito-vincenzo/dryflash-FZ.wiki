@@ -18,3 +18,5 @@ Non-obvious decisions are recorded as ADRs (working rule 5).
 | [Peripheral registers come from the SVD; behaviour is added per peripheral](ADR-0010-svd-register-files) | 0010 | Accepted |
 | [CPU2 is not emulated; the firmware's "C2 startup failed" path is used](ADR-0011-cpu2-not-emulated) | 0011 | Superseded |
 | [CPU2 is a behavioural FUS with no wireless stack; the virtual device uses Legacy sleep](ADR-0012-cpu2-fus-model) | 0012 | Accepted |
+| [The SD card is a sparse block store owned by the core; the host persists dirty blocks](ADR-0013-sd-card-storage) | 0013 | Accepted |
+| [Real OTA runs the firmware's own updater, without installing the radio stack](ADR-0014-real-ota-without-radio) | 0014 | Accepted |

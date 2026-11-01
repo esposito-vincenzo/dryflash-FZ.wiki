@@ -418,8 +418,8 @@ modelled when a firmware starts it.
 - The built-in browser cannot drop files, so the firmware itself was run on the live site by the
   maintainer: official 1.5.1 `firmware.dfu` dropped on the page, popup, Desktop and menu navigation
   with the keyboard work. Definition of done met.
-- Not exercised yet: pull request previews (PR #1 predates the Worker; the path runs for the first
-  time on the next pull request).
+- Pull request previews work: PR #2 published https://pr-2-app.dryflash.workers.dev, checked in the
+  browser (wasm core under the CSP, no console errors).
 
 Known limits at the end of M3: no SD card or `.tgz` (M4), no Bluetooth and no factory keys
 (ADR-0012), wasm CPU benchmark at 137 MIPS vs 158 in M0.
@@ -429,3 +429,147 @@ Known limits at the end of M3: no SD card or `.tgz` (M4), no Bluetooth and no fa
 Open https://app.dryflash.workers.dev and drop a `firmware.dfu` on the page (official update
 package, after `node scripts/fetch-firmware.mjs official`:
 `firmware/cache/official/f7-update-1.5.1/firmware.dfu`). Esc closes the popup, Enter opens the menu.
+
+## M4 — SD card + `.tgz`
+
+### Checkpoint 1 — SD card over SPI and DMA
+
+- **The SD driver moves blocks through DMA** (`furi_hal_spi_bus_trx_dma`, DMA2 channels 6/7, requests
+  8/9 through DMAMUX channels 12/13, IRQ 60/61; values from the pinned `stm32wbxx_ll_dmamux.h` and
+  `stm32wb55xx.h`), so DMA stopped being a register file: DMA1/DMA2 have flags, IFCR and TC
+  interrupts, and SPI requests run instantly. Other requests stay idle with the channel enabled.
+- `board/sdcard.rs`: SDHC in SPI mode (CMD0/8/9/10/12/13/16/17/18/24/25/55/ACMD41/58), CS PC12, card
+  detect PC10 pulled low by an inserted card. Sparse store, 1 GiB by default (ADR-0013).
+- `board/fat32.rs`: MBR + empty FAT32 volume.
+- **Chip selects now mean "output driven low".** The handles leave CS in analog mode when idle; on
+  the board that floats high, but `levels()` read 0, which would have sent SD traffic to the display.
+- Firmware log with a card: "card detected", "card mounted", state files created under `/int`
+  ("State saved"), animation `L0_NoDb_128x51` (no resources on the card yet). After a power cycle
+  with the same card the Dolphin state is found again. Commands outside the model: none seen.
+
+### Checkpoint 2 — update packages, resources on the card, apps
+
+- `loader/package.rs`: gzip (CRC checked), tar (ustar, GNU long names; paths with `..` refused),
+  heatshrink data stream (`HSDS`), `update.fuf`. `board/fat32.rs` gained a volume writer and
+  reader: long file names, directories that grow, replacing files, FSInfo.
+- **Quick install** = firmware from the package into flash, resources into the card's root (`/ext`).
+  Files from an older install stay on the card (only the updater's Manifest cleanup removes them).
+- Independent check: `fsck_msdos` (and `fsck.vfat` in CI) finds no errors on cards built from all
+  four pinned packages.
+
+| Package | Resources | Files | Boot, 15 s virtual |
+|---|---|---|---|
+| official 1.5.1 | `.ths` | 1074 | card mounted; app test below |
+| momentum mntm-012 | `.tar.gz` | 2150 | card mounted, no crash, no unmapped access |
+| unleashed unlshd-094 | `.ths` | 1284 | card mounted, no crash, no unmapped access |
+| roguemaster rm-420 | `.tar.gz` | 2071 | card mounted, no crash, no unmapped access |
+
+The custom firmwares were only booted to the Desktop's animations; their apps were not exercised.
+
+- **Apps run from the card.** Through the official firmware's own menus: Apps → `/ext` listing (long
+  lower-case names shown correctly) → apps → Games → `snake_game.fap`: "Loaded in 18ms", the game
+  draws (`core/tests/apps_official.rs`). The Sub-GHz menu entry loads `subghz.fap` too and then
+  reports what the device lacks: "Unable to load decryption key" (no enclave keys), external
+  CC1101 "Init failed".
+- With resources the Desktop plays a real animation (`L1_Waves_128x50`) instead of `L1_NoSd`.
+
+### Checkpoint 3 — card and packages in the web app
+
+- The page takes `.tgz` and `.dfu`, told apart by content. A package does a quick install and the
+  page says how many files went on the card. A card is always inserted: new and empty on the first
+  visit, otherwise the saved one. "Erase card" asks first, then replaces it and restarts the device.
+- `web/src/emu/cardstore.ts`: blocks saved about once a second and when the page is hidden. OPFS
+  with sync access handles (`devices/default/sd.idx` + `sd.dat`), IndexedDB where they are missing.
+  If neither opens (for instance another tab holds the card) the page says the card is **not saved**.
+  Only the card persists: the firmware has to be loaded again after a reload (profiles are M5).
+- Bugs found while wiring this up: loading a firmware reset the Sleep-method setting and would have
+  dropped the card; a rejected image now leaves the running machine alone.
+- **Slices no longer depend on timers.** With the pane hidden the emulator ran at 0.06× (Chromium
+  throttles timers of background pages). Pending work now continues through a `MessageChannel`,
+  which also removes the 4 ms pause per slice that nested `setTimeout(0)` imposed on Turbo.
+- Verified in a browser (dev server, official package, OPFS): quick install of 1074 files, 3.1 MB on
+  the card. After reloading with only the bare `.dfu`, the Dolphin state is found again and
+  `L1_Waves_128x50` plays from the saved resources. After "Erase card": a new card, no saved state,
+  `L0_NoDb_128x51`. Not tested in a browser: the IndexedDB fallback, and two tabs at once.
+- wasm size with the package code: 454 KB.
+
+### Checkpoint 4 — FLASH controller and Real OTA
+
+- `periph/flash.rs`: unlock sequences, page erase, 64-bit and fast programming with the sequence and
+  "already programmed" errors, option bytes. The virtual device's option bytes are the `OB reference`
+  of the packages, identical in all four pinned ones. Sector protection is not enforced.
+- `SYSCFG_MEMRMP` maps SRAM1 at address 0: how the updater runs from RAM. Written flash invalidates
+  decoded instructions. Flash now survives a power cycle in the web app (it used to be reloaded from
+  the image, which would have undone an update).
+- `package::stage_ota` + `Machine::start_ota`: the package in `/ext/update/<name>/`, the `.fupdate`
+  pointer, boot mode PreUpdate, reset. Radio entries emptied (ADR-0014).
+- **Unleashed → official, firmware's own updater** (`core/tests/ota_official.rs`, also run in the
+  browser with OPFS): `/int` backup, reset; `1.5.1 (RAM)` runs from SRAM1; option bytes validated
+  (stage 8), DFU validated, flash written and read back (9–11), reset; `/int` restored (12), old
+  resources removed via Manifest (13–14), resources unpacked (15), splash (16), reset; normal boot of
+  1.5.1. 25 s virtual. The test compares flash with the package's image and every resource file with
+  the package: all identical. No crash, no unmapped access.
+- **A wrong first attempt, caught by the byte comparison:** removing the `Radio*` lines made the
+  update look successful while skipping resources and option bytes, because `update_manifest_init`
+  reads keys in order and a missing key hides the later ones. The keys now stay with empty values,
+  the way `scripts/update.py` writes a package without radio.
+- The updater clears `FuriHalRtcFlagLegacySleep`; with the device setting on, it is set again when
+  the machine resets into PostUpdate (ADR-0014).
+- Speed during the update in the browser: 46 MIPS, 0.72× while unpacking.
+- Seen once, not reproduced: `RangeError: Invalid typed array length: 144115188075855870` on the first
+  page load right after restarting the dev server with a freshly rebuilt wasm; two later reloads and
+  the whole OTA were clean. Probably a stale pairing of `dryflash.js` and the `.wasm` on the dev server
+  (production assets are hashed). Keep an eye on it.
+- **Not tested:** a package's radio stage; OTA of Momentum and RogueMaster; option bytes that do not
+  match (the repair path). 
+
+### Demo
+
+```sh
+node scripts/fetch-firmware.mjs official --elf && node scripts/fetch-firmware.mjs unleashed
+cargo run --release -p dryflash-core --example ota -- \
+  firmware/cache/unleashed/flipper-z-f7-update-unlshd-094.tgz \
+  firmware/cache/official/flipper-z-f7-update-1.5.1.tgz 60
+cargo test --workspace --release -- --include-ignored
+```
+
+In the web app: load a `.tgz`, tick "Install packages with the firmware's own updater", load another.
+
+### M4 closed
+
+- Live at https://app.dryflash.workers.dev since `4d50b03`.
+- **Checked by the maintainer on the PR #3 preview**, with the firmware running on the deployed Worker:
+  quick install of a package, an app from the card, the card still there after a reload, Real OTA
+  from Unleashed to the official firmware. Definition of done met, with the radio stage left out by
+  decision (ADR-0014).
+- Checked on the live site from the built-in browser: the page, the wasm core under the CSP, the card
+  saved in the browser, no console errors.
+- `fsck.vfat` in CI caught what `fsck_msdos` had not: a boot-sector label with no entry in the root
+  directory. Cards prepared earlier keep that harmless inconsistency.
+
+Known limits at the end of M4: no Bluetooth and no factory keys (ADR-0012); radio stage of packages
+not tested (ADR-0014); only the card persists, the firmware is loaded again after a reload (M5);
+OTA of Momentum and RogueMaster, the option-byte repair path, the IndexedDB fallback and two tabs at
+once not tested; wasm CPU benchmark still below its M0 figure.
+
+## M5 — Web app complete
+
+### Checkpoint 1 — virtual devices
+
+- `web/src/emu/devices.ts`: each device has its flash image, option bytes, card and settings, in
+  OPFS (`devices/<id>/`), IndexedDB where sync handles are missing, memory if neither opens. The
+  folder of the version before profiles becomes "Device 1" with its card intact.
+- **A reload now resumes the device:** its flash is restored and the firmware starts by itself. Flash
+  is saved when installed and whenever the core reports writes, so an update persists too.
+- Export/import: one gzip file (`.dryflash`) with settings, flash, option bytes and card blocks.
+  Importing always creates a new device. Factory reset wipes firmware, card and settings, keeping the
+  label and the device's ID.
+- Settings per device: OTP name, region and colour, UID64 (random per device), Sleep method, simulated
+  battery (charge, charging, USB).
+- Worker: `ready` now follows the device being up, and messages arriving during a switch wait instead
+  of being dropped (a file dropped right after page load used to be lost).
+- Verified in a browser (dev server, OPFS): install; reload resumes 1.5.1 with its card; a second
+  device starts empty and the first keeps its firmware; export (6.1 MB) and import give identical flash
+  and card; delete removes the folder; factory reset empties the device. Not tested in a browser: the
+  IndexedDB backend, a device open in two tabs, and the firmware actually showing changed settings
+  (unit tests check they reach the OTP, UID and battery models).
