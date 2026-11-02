@@ -20,3 +20,4 @@ Non-obvious decisions are recorded as ADRs (working rule 5).
 | [CPU2 is a behavioural FUS with no wireless stack; the virtual device uses Legacy sleep](ADR-0012-cpu2-fus-model) | 0012 | Accepted |
 | [The SD card is a sparse block store owned by the core; the host persists dirty blocks](ADR-0013-sd-card-storage) | 0013 | Accepted |
 | [Real OTA runs the firmware's own updater, without installing the radio stack](ADR-0014-real-ota-without-radio) | 0014 | Accepted |
+| [Pixel-art device modelled on the real one, with "FL1PP3R" on the body](ADR-0015-device-silhouette) | 0015 | Accepted |

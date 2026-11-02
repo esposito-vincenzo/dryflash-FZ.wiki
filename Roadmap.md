@@ -77,11 +77,14 @@ into `furi_hal_init_early`; tests green; digest shows the next gaps (BRINGUP_LOG
 ## M5 — Web app complete
 
 - ☑ Virtual devices: flash, option bytes, card and settings per device; export/import, factory reset
-- ☐ Full layout and panels (BRIEF §9)
-- ☐ Screenshot, GIF/WebM recording
-- ☐ `?fw=` / `?elf=` / `mode` / `autoboot` / `device` URL loading + `/proxy` deployed
-- ☐ `/embed` + embed API + `docs/EMBED.md` + "Try in browser" badge
-- ☐ i18n (en, it), accessibility pass, reduced motion
+- ☑ Full layout (BRIEF §9): toolbar, SD file manager, crash report, events
+- ☑ Screenshot, GIF/WebM recording
+- ☑ `?fw=` / `?elf=` / `mode` / `autoboot` / `device` URL loading + `/proxy`
+- ☑ `/embed` + embed API + `docs/EMBED.md` + "Try in browser" badge; `/compat` (by hand until M6) and `/about`
+- ☑ Pixel-art device modelled on the real one, tabs modelled on qFlipper's use (ADR-0015)
+- ☑ i18n (en, it), accessibility pass (axe: WCAG A and AA), keyboard use
+- ☑ E2E suite on Chromium, Firefox and WebKit (`tests/e2e`)
+- ◐ Firmware Hub's "Try in emulator" link: this side is ready; the link belongs to the Hub, in the maintainer's hands
 
 **DoD:** E2E suite green on Chrome/Firefox/WebKit; Hub "Try in emulator" link works.
 

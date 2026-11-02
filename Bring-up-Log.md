@@ -573,3 +573,119 @@ once not tested; wasm CPU benchmark still below its M0 figure.
   and card; delete removes the folder; factory reset empties the device. Not tested in a browser: the
   IndexedDB backend, a device open in two tabs, and the firmware actually showing changed settings
   (unit tests check they reach the OTP, UID and battery models).
+
+### Checkpoint 2 — device, panels, file manager, recording
+
+- Layout: an original device drawing (SVG shell, its own proportions, no Flipper Devices artwork) with
+  the real canvas and buttons on top; the LCD is always a whole multiple of 128×64. Collapsible panels:
+  firmware, devices, card, crash report, events, log, fidelity.
+- SD file manager: browse, upload, download, new folder, delete, erase. **Changes restart the device**:
+  FatFs keeps state in RAM, so the card must not change under a running firmware, and restarting makes
+  it mount the new contents. Reading while it runs shows the card as it is at that moment.
+- Screenshot (PNG, 4×), video (WebM with VP9 where available, MP4 otherwise; from a 4× canvas), GIF (own
+  LZW encoder, 2× scale, stops after 30 s), fullscreen, optional LCD ghosting.
+- Crash report panel: Furi's decoded records as they happen, not only when the emulator stops.
+- **Bugs found:** `prompt()` throws in the desktop app's browser and is blocked in sandboxed iframes, so
+  questions are now a `<dialog>` in the page. After a quick reload the old worker can still hold the OPFS
+  locks, and the page silently fell back to an unsaved card: opening is retried for 3 seconds. An
+  on-screen key with focus swallowed the arrow keys: it now passes them on.
+- Verified in a browser (dev server): upload → the firmware boots again and the card still mounts →
+  download gives the same bytes → delete; PNG is 512×256; the browser's own decoder accepts the GIF
+  (256×128); a WebM comes out; 375 px layout has no horizontal scroll. LZW is also tested against a
+  standard decoder, past the 4096-code table reset.
+- **Not done or not tested:** fullscreen and ghosting were only exercised without looking at the result;
+  bottom sheets on mobile (panels collapse instead); Mute (no audio before M7); Reboot to DFU (not
+  modelled); Gamepad API (stretch). Firefox and WebKit come with the E2E suite in checkpoint 4.
+
+### Checkpoint 3 — links, proxy, pages, embed
+
+- `proxy/src`: `GET /proxy/fetch?url=` (ADR-0002). Only release assets of the three repositories without
+  CORS; each redirect checked, up to GitHub's asset hosts; 64 MiB; one day of edge cache; about 30
+  requests a minute per client (per isolate: a rough limit, no binding needed); only dryflash sites from a
+  browser. Everything else runs no code: `run_worker_first` covers `/proxy/*` alone.
+- Links (`docs/EMBED.md`): `fw`, `elf`, `mode`, `autoboot`, `device`. **A link cannot overwrite a visitor's
+  device by surprise:** its firmware goes on a device called "From a link", and naming a device that has a
+  firmware always asks. Without `autoboot` it asks too. The page says where the file came from and whether
+  through the proxy. `connect-src` now allows https for this.
+- `/embed`: only the device, frameable by anyone (its own CSP; the other pages stay `frame-ancestors
+  'self'`), keeps nothing and cannot reach saved devices. API in `docs/EMBED.md`: `ready`, `booted`,
+  `desktopReached`, `crashed`, `frame`, `screenshot`, `error` out; `load`, `press`, `reset`, `screenshot` in,
+  accepted only from the parent window. `booted` and `desktopReached` read the firmware's log, which is
+  provisional until the M6 decision.
+- `/compat`: the pinned firmwares with what was seen working, from `firmware/compat-results.json`, written
+  by hand and saying so; the M6 nightly replaces it. `/about`: how it works, limits, fidelity table from the
+  core, credits. "Try in browser" badge: `web/public/badge.svg`.
+- Verified on the real Worker with `wrangler dev`: proxy download identical to the pinned package (same
+  SHA-256); wrong host and origin 403, other route 404; `/embed` and only `/embed` frameable; link with
+  `autoboot` loads Unleashed through the proxy onto "From a link" and leaves "Device 1" alone; without it, the
+  question appears; `/compat`, `/about`. Embed in a real iframe: milestones, tap, `frame`, screenshot, reset.
+- Expected noise: when a host has no CORS the browser logs the failed direct attempt before the proxy works.
+- **Not tested:** the proxy deployed on Cloudflare (edge cache, rate limit, `CF-Connecting-IP`); `elf` and
+  `mode=ota` through a link; embedding from another origin (the test frame was same-origin).
+
+### Checkpoint 3b — pixel-art device and tabs (ADR-0015)
+
+- `web/src/ui/shell.ts` rasterizes the device from a model, seen from the front on the page's dark background: thick
+  body, bevels, chunky art pixels (2 face units), "FL1PP3R" by the maintainer's choice. The real canvas and `<button>`s
+  sit on the face at a whole-number scale. Stacked on phones. Tried and dropped at the maintainer's request: a flat
+  drawing tilted by CSS, then an angled view rasterized through a projective map on a sky-blue stage.
+- The page follows how qFlipper is used, not its graphics: tabs for device information and virtual
+  devices, update (quick install or Real OTA), files, backup, diagnostics. The panels of checkpoint 2 are
+  gone. Tabs follow the ARIA pattern, with arrow keys.
+- **The `RangeError: Invalid typed array length: 144115188075855870` came back**, once, on the first load after
+  starting the dev server with a wasm rebuilt since the last one (now "in promise"). Fast navigation and
+  reloads did not produce it, and the page worked normally afterwards. Still only the stale `.js`/`.wasm`
+  guess: cause not proven. The E2E suite runs on the production build and fails on console errors.
+
+### Checkpoint 4 — accessibility and end-to-end tests
+
+- `tests/e2e`: Playwright against the production build on the real Worker (`wrangler dev`), 22 tests per engine at this checkpoint:
+  package install and boot, keyboard, drawn keys with the mouse, reload resume, files, screenshot and GIF, export and
+  import, new device and dialogs, links, proxy refusals, framing headers, `/compat`, `/about`, `/embed` in a frame, phone
+  width, axe on `/`, `/compat`, `/about` (WCAG A and AA) in English and Italian, tabs and drawn keys by keyboard.
+- **Every test fails on an uncaught error, a console error or a CSP violation.** One exception, by the violation's own
+  details: WebKit reports `style-src-attr` for the internals of a `<select>`, with no effect on rendering, and not always naming the element. Chromium and Firefox stay strict on it. The CSP was not
+  relaxed.
+- Result here: **44 of 44 on Chromium and WebKit.** Playwright's Firefox does not start on macOS 27 ("Could not find profile
+  folder", from the binary alone), so Firefox runs in the CI job `e2e`, on which `deploy` now depends.
+- Bugs these tests found: in private modes where OPFS is refused the page went straight to an unsaved device though
+  IndexedDB worked (it now tries OPFS, IndexedDB, memory; WebKit's run covers the IndexedDB backend, including a reload and an
+  import); the first render overflowed phones until the first resize; the `ResizeObserver` updated even with nothing to
+  change, which WebKit reports as an error; `<html lang>` stayed `en` over Italian text.
+- The `RangeError` of checkpoint 3b did not appear in any run on the production build. Those runs could not have seen it if it was raised in the worker: see "On production" below.
+- **Not tested:** a screen reader; OPFS in WebKit (its test contexts refuse it); Mobile Safari and Chrome on real phones;
+  fullscreen; Real OTA in the suite (`core/tests/ota_official.rs` covers the core). Touch targets at 2×, computed from the
+  models: 48–50 px on the pad, 44–56 px for Back.
+- **Definition of done:** the E2E part depends on Firefox in CI. "Hub 'Try in emulator' link works" cannot be checked from this
+  repository: `/?fw=`, the badge and `/embed` are ready, and the maintainer is connecting the link.
+
+### On production
+
+Merged through PR #5. The merge's first run on main failed on the WebKit `style-src-attr` flake, so `deploy` was
+skipped; the re-run passed and deployed `c31a952`. The flake's fix is PR #8.
+
+Checked against https://app.dryflash.workers.dev, 2026-11-01:
+
+- Official 1.5.1 through `?fw=` (fetched directly, no proxy) goes on the "From a link" device and boots to the "No Factory
+  Keys Found" popup; after a reload the saved device boots again. Chromium and WebKit installed the same package from a file and booted it.
+- `/`, `/compat`, `/about`, `/embed` load with no page errors, 8 cold loads each on Chromium and WebKit for `/`; WebKit shows
+  only the known stylesheet CSP reports. `/embed` alone has `frame-ancestors *`.
+- A proxy request for a host outside the allowlist gets 403.
+- **Not checked on production:** a successful download through the proxy (done on the pr-5 preview, with an identical
+  SHA-256 and a cache hit on the second download); Firefox (CI only); the Hub's link.
+
+**The `RangeError` reached production.** `Invalid typed array length: 144115188075855870` appeared once in the desktop app's
+browser pane, on the first production load in a tab that had been running a firmware from the dev server. That rules out the guess
+of a stale `.js`/`.wasm` pair: production's assets are hashed. It did not come back in about 7 more loads in a new pane, including a
+firmware running and then navigating away. The cause is **not known**. The page was still on "Loading" 4 s into that load, while
+loads usually take under a second, and it was not looked at again before the next navigation, so it may have been stuck.
+
+What it did show is a gap: exceptions in the worker reached nothing. `start()` runs with no handler, so a failed start left
+"Loading" on screen with no message, and Playwright's `pageerror` does not report workers, so "every test fails on an uncaught
+error" did not cover them. The worker now reports uncaught exceptions; the page logs them with their stack (`dryflash worker:` in the
+console) and shows them, and the embed API passes them on as `error`. A new test blocks the `.wasm` and expects the alert and the console
+line, and it fails without the change. This does not fix the `RangeError`: if it comes back, it now has a stack and fails the suite.
+
+Result here: **46 of 46 on Chromium and WebKit** (23 tests per engine).
+
+**M5 is not closed:** the Hub's "Try in emulator" link is still to be confirmed by the maintainer.
