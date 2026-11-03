@@ -22,3 +22,6 @@
   - [[0013|ADR-0013-sd-card-storage]]
   - [[0014|ADR-0014-real-ota-without-radio]]
   - [[0015|ADR-0015-device-silhouette]]
+  - [[0016|ADR-0016-crash-and-hang-detection]]
+  - [[0017|ADR-0017-nightly-results-on-main]]
+  - [[0018|ADR-0018-look-of-the-firmware-hub]]

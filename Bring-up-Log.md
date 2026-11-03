@@ -689,3 +689,160 @@ line, and it fails without the change. This does not fix the `RangeError`: if it
 Result here: **46 of 46 on Chromium and WebKit** (23 tests per engine).
 
 **M5 is not closed:** the Hub's "Try in emulator" link is still to be confirmed by the maintainer.
+
+## M6 — Crash detection + headless
+
+### Checkpoint 1 — crash report, hang detection, watchdog
+
+Everything from BRIEF §7 now ends in a report, and the emulator stops there. Decisions in ADR-0016.
+
+- **Crashes.** `__furi_crash_implementation` (furi/core/check.c) prints `[CRASH][task] message`, r0–r11 and lr on USART1 before
+  resetting, and HardFault, BusFault, UsageFault and MemManage all go that way (furi_hal_interrupt.c). The core reads that record,
+  so it works without an ELF. Builds that halt instead of resetting are found by their "System halted" line.
+- **Faults.** The first fault is recorded before its exception is taken: registers, CFSR, BFAR, MMFAR, 256 stack words, last 64 PCs.
+- **Hangs.** No WFI, display change or input for 5 s in one 256-byte span of code, or for 30 s anywhere. Off when the firmware's
+  Sleep Method is not Legacy, because that idle loop spins here (ADR-0012).
+- **Watchdog.** IWDG is modelled (`periph/iwdg.rs`), with RCC's reset flag; the window is not enforced. Firmware 1.5.1 never starts it.
+- **Report.** JSON and Markdown from the core, the display as PNG, and a panel in Diagnostics. A backtrace from a stack scan, checked
+  against BL/BLX call sites and named with the ELF. A verdict with the reasons it rests on.
+- **With an ELF**, the core stops briefly on entering Furi's crash code. Without one, a `furi_check` report's last 64 PCs are Furi's
+  own printing, and the report says so.
+- A crash now stops the emulator (BRIEF §1); Resume continues into the reboot, as the device would.
+
+Tests: `core/tests/crash_report.rs` has small firmwares for hang, fault, undefined instruction and watchdog, and the official
+firmware with a fault, a branch into Furi's crash code and a hang patched into `loader_show_menu`, reached by pressing OK. Boot,
+SD, apps and real OTA still pass with the detector on. Official, Momentum, Unleashed and RogueMaster ran 2 virtual minutes idle on the
+Desktop with no false alarm. E2E: 50 of 50 on Chromium and WebKit, including the panel, its three downloads and axe; Firefox in CI only.
+`cpu-bench`, 5 runs each: 111–162 MIPS before the PC ring and 166–177 after, so no cost shows above this machine's noise.
+
+- A first verdict called every crash "unclear": PWR and SYSCFG are touched all the time in the idle path. Only registers first
+  touched in the last second now count against the firmware being at fault; the rest are still listed.
+- **Limits.** A task blocked for ever while the idle task sleeps is not a hang by §7's definition, and is not detected: M3's Desktop
+  deadlock would not have been. A script's timeout has to catch that (next checkpoint). The verdict is a heuristic and has only been
+  tried on the cases above. The report's own text stays in English in the Italian UI.
+- **Not tested:** a boot loop or a Furi halt on real firmware (synthetic only for the loop; parsing only for the halt); the watchdog on any
+  real firmware; a crash in the browser with an ELF loaded.
+
+Demo: `cargo test --release -p dryflash-core --test crash_report -- --include-ignored`. On the page, drop a `.dfu` that faults: the E2E
+test `crash report` builds one.
+
+### Checkpoint 2 — headless runner
+
+`dryflash run` (`runner/`) drives the same wasm core under Node, in virtual time, with no throttling.
+
+- **Scripts** (BRIEF §10): `wait_for_desktop`, `press`, `long_press`, `wait`, `expect_screen` with a tolerance, `expect_no_crash`, plus
+  `expect_screen_change`, `expect_log`, `wait_for_log`, `screenshot` and `walk_menu`. Checked before anything runs. `runner/README.md` has them all.
+- **Exit codes:** 0 pass, 1 firmware failure, 2 emulator limitation, 3 usage. 1 and 2 follow the report's verdict (ADR-0016).
+- **Output:** JUnit with a test case per step, `--screenshots` with `crash.json`, `crash.md`, `crash.png` and `digest.txt`, `--report` as JSON.
+- **Default smoke test:** boot, Desktop, every main-menu entry, back out, no crash or hang. Menus differ too much to assume a shape: a list on
+  Official and Unleashed, a carousel on Momentum, a grid on RogueMaster, and on some of them Back lands on the Desktop. So it looks
+  at the screen, moving down and then right until it sees a screen it has seen.
+
+| Firmware | Result | Entries opened | Virtual | Wall |
+| --- | --- | --- | --- | --- |
+| Official 1.5.1 | pass | 10 | 32.1 s | 6.5 s |
+| Momentum mntm-012 | pass | 11 | 40.5 s | 9.0 s |
+| Unleashed 094 | pass | 12 | 37.8 s | 9.0 s |
+| RogueMaster RM1024 | pass | 15 | 54.0 s | 18.4 s |
+
+Every opened entry's screen was different on all four, and I looked at the screens of Official, Unleashed and RogueMaster. Two runs of the official
+firmware end at the same virtual time with the same final screen.
+
+**The first walk crashed the official firmware, and the report blamed the firmware.** Closing Sub-GHz failed a `furi_check` in `furi_hal_subghz_sleep`, because SPI1
+had no chips: `[FuriHalSubGhz] Init Fail`, as at every boot since M2. The report named the function at once, but its verdict was wrong, since no register gap was
+involved. Both are fixed:
+
+- **CC1101 and ST25R3916 are now stubs**, as BRIEF §5.2 always asked and ARCHITECTURE placed in M2: `board/cc1101.rs` and `board/st25r3916.rs`, from the firmware's
+  drivers. They answer so the drivers start, and there is no signal, field, tag or NFC interrupt line. At boot the log now says `Init OK` and no longer `Wrong chip id`.
+- **A stubbed chip used in the last 100 ms counts against blaming the firmware**, whenever it was first used.
+
+Sub-GHz on Official shows "Firmware update needed" and U2F shows "Certificate error". Both are the firmware's own answers to a device with no region data and no keys,
+not emulator failures. The smoke test only opens and closes these.
+
+Tests: 32 in `runner/test`, running the real command for each exit code; all Rust tests including real firmware; E2E 50 of 50 on Chromium and WebKit. CI has a new `runner`
+job with the smoke test on Official, and `deploy` waits for it.
+
+- **Not tested:** the runner on Windows; on Linux until CI runs it; Read screens in Sub-GHz or NFC, which the stubs may not carry: NFC polling in particular has no interrupt line.
+  The smoke test only proves the apps open and close.
+- **Not on npm** at this checkpoint. Use `node runner/bin/dryflash.mjs` after `scripts/build-wasm.sh`. (Checkpoint 3 settles how it is released.)
+
+Demo:
+
+    scripts/build-wasm.sh
+    node runner/bin/dryflash.mjs run firmware/cache/official/flipper-z-f7-update-1.5.1.tgz --screenshots out --junit out/junit.xml
+
+The merge's run on main failed in `cpu-fuzz`, seed 25, so `deploy` was skipped: `strh r4, [r0, r2]` with an address of 0xE002C629. Each register was random and outside the
+PPB, which the generator avoids, but their sum was inside it. dryflash models the PPB and this Unicorn harness maps nothing there, so there was nothing to compare, and the CPU was
+not at fault. The fuzzer now counts that as a known case, from the address Unicorn reports. Re-running would not have helped: the seed is the run number, and a re-run keeps it.
+
+### Checkpoint 3 — GitHub Action and npm package
+
+- **Action** (`action/`): runs the runner, comments on the pull request, writes the job summary, uploads the artifact and fails the job on any non-zero exit code. Later runs
+  replace the comment. Inputs reach its script through the environment, and text from the firmware goes into the comment escaped, with no mentions.
+- **BRIEF §10 asks for screenshots in the comment. That is not possible as written:** the REST API cannot attach images to a comment, and `data:` images are not rendered. Hosting them
+  would mean pushing to a branch of the user's repository. So the comment has the last screen as Braille text, 64×16, and the PNGs are in the artifact, one click away.
+- **Package:** `dryflash` 0.1.0, 15 files, 233 kB, as a file on a GitHub Release and not on npm, by the maintainer's decision: no account or token beyond GitHub's. `npx` runs it from that URL, so
+  BRIEF §10's command is now `dryflash run`, reached with `npx --package=<url>`. `"private": true` prevents an accidental `npm publish`. `prepack` refuses to pack without the core and copies the licence.
+- **Releases** (`docs/RELEASE.md`, `.github/workflows/release.yml`): a version tag runs the tests and creates the release with the package attached.
+
+Tests: the action's real script against a fake GitHub API for pass, hang, a read-only token and a bad input; comment escaping; 41 in `runner/test`. CI's `runner` job runs `uses: ./action` with this commit's package.
+
+- **Not done yet:** the first release, the `v1` tag, and the milestone's definition of done, using the action from another repository. Until the first release, the action's default package does not exist.
+- **Not tested:** `release.yml`, which can only run for real; a pull request from a fork, except with the fake API's 403; the comment as GitHub renders it, until this CI runs.
+
+### Device skins
+
+The body now follows the device's Color setting at once: white, black or transparent (ADR-0015, addendum), and it stays after a reload. New devices start white. The firmware still reads the colour from OTP at the next power-on,
+as before. The board seen through the transparent body is decoration. E2E: the setting changes the drawing and survives a reload, on Chromium and WebKit. Checked by eye at desktop and phone widths.
+
+### The `RangeError`, explained
+
+It came back on production, and this time the worker's forwarded exception gave a stack: `new Uint8Array` in `SlotStore.load`, the page stuck on "Loading" with the error shown. 144115188075855870 is how
+JavaScript prints 2^57, which is what `load` computes if `getSize()` on `sd.dat` returns 2^64: an unsigned -1. So OPFS reported an impossible size for a moment; the next load was fine, with the same files. It happened
+on a first load in a tab, which fits every sighting. Why Chromium returns that is not known, and it has not been reproduced on demand.
+
+`SlotStore` now refuses an impossible size, so `openCardRetrying` tries again as it does for a held lock, and after 3 s the device runs unsaved and the page says so. The saved card is never touched. The unit test covers the refusal; the
+whole path has only been reasoned through, since the browser's behaviour cannot be provoked. The earlier notes blaming a stale `.js`/`.wasm` pair were wrong.
+
+### M5 closed
+
+The Firmware Hub (https://vincenzo-esposit0.github.io/flipper-zero-firmware-hub/) links "Prova nell'emulatore" to the emulator's home page, which opens, and that closes M5's last item. It does not pass a firmware with `?fw=`, so the visitor still has to
+provide one.
+
+### Checkpoint 3 closed — the action from another repository
+
+Release `v0.1.0` and the tag `v1` are out. In a separate private repository, `vincenzo-esposit0/dryflash-action-test`, a pull request used `vincenzo-esposit0/dryflash-FZ/action@v1` with the runner from the release and the
+official firmware fetched from its host and hash-checked. One job passed and commented on the pull request; another, with a check that cannot hold, made the action fail with exit code 1 and result `fail`, as it should. That
+meets the first half of M6's definition of done. BRIEF §10 now has the screen as text in the comment, the maintainer's decision.
+
+- **Not tested:** a pull request from a fork; a real firmware crash through the action.
+
+### Checkpoint 4 — nightly matrix and generated `/compat`
+
+`scripts/compat-matrix.mjs` runs each pinned firmware and each one's latest release, when newer: the default smoke test, then a real OTA. `firmware/compat-results.json` is now its output, and `/compat` shows it, with a failed result as "No" and its reason, a separate
+row for a newer release, and what the columns do and do not mean. `.github/workflows/nightly.yml` runs it at 03:17 UTC and publishes changes to main (ADR-0017).
+
+| Firmware | Boots | Desktop | Menu entries | Real OTA, from another firmware |
+| --- | --- | --- | --- | --- |
+| Official 1.5.1 | yes | yes | 10 | yes |
+| Momentum mntm-012 | yes | yes | 11 | yes |
+| Unleashed 094 | yes | yes | 12 | yes |
+| RogueMaster RM1024 | yes | yes | 15 | yes |
+
+All four, run here in about 10 minutes. No release newer than the pinned one exists today, so the latest-release path has only been tested for its parts. This is the first time Real OTA has run for Momentum and RogueMaster, which M4 left untested.
+
+- **The first OTA check was wrong twice.** It waited for "Restoring '/int'" in the log and reported three failures, while the screens showed the Desktop back. After writing flash, the updaters of Momentum, Unleashed and RogueMaster, and the firmware they restart, print nothing on
+  USART1. Why is not known. Then it had each firmware update itself, which proves little since flash already held those bytes. It now updates from a different firmware and measures: flash does not hold the package before, holds it byte for byte after (`package_installed`), three resets, and that
+  firmware's own first screen back.
+- **The silent log is a real limit.** With no log after an OTA on those three, a crash there is found through Furi's fault register and the hang detector only, without the firmware's own record.
+- **Not tested:** `nightly.yml` itself, which can only run on main; a failed result on the page beyond the unit tests; resources after an update on these three, which only `core/tests/ota_official.rs` compares, for Official.
+
+### M6 closed
+
+`nightly.yml`, started by hand on main, passed: on GitHub's Linux runners the matrix gave the same results as here, in 22 minutes with the build. `/compat` on production shows them. The action works from another repository.
+
+- **The bot's commit has not happened yet.** Nothing differed, so the run correctly wrote nothing, and the push to main and the deploy it starts are untested. That path first runs when a result changes, or on 2026-11-09 when the file turns a week old. If it fails, the nightly run goes red.
+- The results on main today came from the local run, and the nightly run confirmed them without rewriting them.
+- Still open from this milestone: why the log goes silent after an OTA on Momentum, Unleashed and RogueMaster; a real proof that the `RangeError` is gone; a crash through the action on real firmware.
+
+Demo: `/compat` on the site, https://github.com/vincenzo-esposit0/dryflash-action-test/pull/1 for the action, and `node runner/bin/dryflash.mjs run <firmware.tgz> --screenshots out` for the runner.
