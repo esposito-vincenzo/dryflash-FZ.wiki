@@ -23,4 +23,4 @@ Non-obvious decisions are recorded as ADRs (working rule 5).
 | [Pixel-art device modelled on the real one, with "FL1PP3R" on the body](ADR-0015-device-silhouette) | 0015 | Accepted |
 | [A crash stops the emulator; hangs and verdicts are explicit heuristics](ADR-0016-crash-and-hang-detection) | 0016 | Accepted |
 | [The nightly matrix commits its results to main](ADR-0017-nightly-results-on-main) | 0017 | Accepted |
-| [ADR-0018: The site takes the look of the Firmware Hub](ADR-0018-look-of-the-firmware-hub) | 0018 |  |
+| [The site takes the look of the Firmware Hub](ADR-0018-look-of-the-firmware-hub) | 0018 | Accepted |
