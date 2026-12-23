@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/) — edit that file, not this page.
+> Generated from [`docs/adr/`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/) — edit that file, not this page.
 
 # Architecture decision records
 

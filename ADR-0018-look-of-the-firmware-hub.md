@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0018-look-of-the-firmware-hub.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0018-look-of-the-firmware-hub.md) — edit that file, not this page.
+> Generated from [`docs/adr/0018-look-of-the-firmware-hub.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0018-look-of-the-firmware-hub.md) — edit that file, not this page.
 
 # ADR-0018 — The site takes the look of the Firmware Hub
 

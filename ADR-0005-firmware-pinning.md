@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0005-firmware-pinning.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0005-firmware-pinning.md) — edit that file, not this page.
+> Generated from [`docs/adr/0005-firmware-pinning.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0005-firmware-pinning.md) — edit that file, not this page.
 
 # ADR-0005 — Pinned firmware versions and the no-binaries rule
 

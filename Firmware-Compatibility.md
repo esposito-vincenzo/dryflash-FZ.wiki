@@ -1,4 +1,4 @@
-> Generated from [`firmware/compat.json`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/firmware/compat.json) — edit that file, not this page.
+> Generated from [`firmware/compat.json`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/firmware/compat.json) — edit that file, not this page.
 
 # Firmware compatibility
 

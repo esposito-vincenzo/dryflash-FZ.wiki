@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0002-cors-and-proxy.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0002-cors-and-proxy.md) — edit that file, not this page.
+> Generated from [`docs/adr/0002-cors-and-proxy.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0002-cors-and-proxy.md) — edit that file, not this page.
 
 # ADR-0002 — Loading firmware by URL: CORS findings and proxy
 

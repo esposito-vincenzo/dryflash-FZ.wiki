@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0007-eager-fp-stacking.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0007-eager-fp-stacking.md) — edit that file, not this page.
+> Generated from [`docs/adr/0007-eager-fp-stacking.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0007-eager-fp-stacking.md) — edit that file, not this page.
 
 # ADR-0007 — FP context stacking is eager, not lazy
 

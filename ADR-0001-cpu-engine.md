@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0001-cpu-engine.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0001-cpu-engine.md) — edit that file, not this page.
+> Generated from [`docs/adr/0001-cpu-engine.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0001-cpu-engine.md) — edit that file, not this page.
 
 # ADR-0001 — CPU engine: custom Rust ARMv7E-M interpreter
 

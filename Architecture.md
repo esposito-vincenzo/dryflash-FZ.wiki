@@ -1,8 +1,8 @@
-> Generated from [`docs/ARCHITECTURE.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/ARCHITECTURE.md) — edit that file, not this page.
+> Generated from [`docs/ARCHITECTURE.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/ARCHITECTURE.md) — edit that file, not this page.
 
 # dryflash — Architecture
 
-Status: **approved 2026-10-31**, updated with M0 findings. Scope and requirements live in [`BRIEF.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/BRIEF.md);
+Status: **approved 2026-10-31**, updated with M0 findings. Scope and requirements live in [`BRIEF.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/BRIEF.md);
 this document describes *how* we build it. Decisions marked **(ADR)** get a record in `docs/adr/`.
 Values marked **(verify)** must be confirmed against the pinned firmware tag / RM0434 before
 code depends on them (rule 4).

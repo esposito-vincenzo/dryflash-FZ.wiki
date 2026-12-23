@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0010-svd-register-files.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0010-svd-register-files.md) — edit that file, not this page.
+> Generated from [`docs/adr/0010-svd-register-files.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0010-svd-register-files.md) — edit that file, not this page.
 
 # ADR-0010 — Peripheral registers come from the SVD; behaviour is added per peripheral
 

@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0014-real-ota-without-radio.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0014-real-ota-without-radio.md) — edit that file, not this page.
+> Generated from [`docs/adr/0014-real-ota-without-radio.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0014-real-ota-without-radio.md) — edit that file, not this page.
 
 # ADR-0014 — Real OTA runs the firmware's own updater, without installing the radio stack
 

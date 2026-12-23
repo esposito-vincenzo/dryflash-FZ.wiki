@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0011-cpu2-not-emulated.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0011-cpu2-not-emulated.md) — edit that file, not this page.
+> Generated from [`docs/adr/0011-cpu2-not-emulated.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0011-cpu2-not-emulated.md) — edit that file, not this page.
 
 # ADR-0011 — CPU2 is not emulated; the firmware's "C2 startup failed" path is used
 

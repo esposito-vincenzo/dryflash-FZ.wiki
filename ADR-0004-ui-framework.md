@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0004-ui-framework.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0004-ui-framework.md) — edit that file, not this page.
+> Generated from [`docs/adr/0004-ui-framework.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0004-ui-framework.md) — edit that file, not this page.
 
 # ADR-0004 — UI framework: Preact
 

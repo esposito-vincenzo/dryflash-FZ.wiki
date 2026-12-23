@@ -1,4 +1,4 @@
-> Generated from [`README.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/README.md) — edit that file, not this page.
+> Generated from [`README.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/README.md) — edit that file, not this page.
 
 # Getting started
 
@@ -21,4 +21,4 @@ Bring-up tool: `cargo run --release -p dryflash-core --example boot -- <firmware
 prints the boot milestones and the bring-up digest. See [docs/BRINGUP_LOG.md](Bring-up-Log).
 ```
 
-See also [CLAUDE.md](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/CLAUDE.md) for the commands used during development.
+See also [CLAUDE.md](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/CLAUDE.md) for the commands used during development.

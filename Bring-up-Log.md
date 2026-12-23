@@ -1,4 +1,4 @@
-> Generated from [`docs/BRINGUP_LOG.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/BRINGUP_LOG.md) — edit that file, not this page.
+> Generated from [`docs/BRINGUP_LOG.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/BRINGUP_LOG.md) — edit that file, not this page.
 
 # dryflash — Bring-up log
 
@@ -806,12 +806,12 @@ whole path has only been reasoned through, since the browser's behaviour cannot 
 
 ### M5 closed
 
-The Firmware Hub (https://vincenzo-esposit0.github.io/flipper-zero-firmware-hub/) links "Prova nell'emulatore" to the emulator's home page, which opens, and that closes M5's last item. It does not pass a firmware with `?fw=`, so the visitor still has to
+The Firmware Hub (https://esposito-vincenzo.it/flipper-zero-firmware-hub/) links "Prova nell'emulatore" to the emulator's home page, which opens, and that closes M5's last item. It does not pass a firmware with `?fw=`, so the visitor still has to
 provide one.
 
 ### Checkpoint 3 closed — the action from another repository
 
-Release `v0.1.0` and the tag `v1` are out. In a separate private repository, `vincenzo-esposit0/dryflash-action-test`, a pull request used `vincenzo-esposit0/dryflash-FZ/action@v1` with the runner from the release and the
+Release `v0.1.0` and the tag `v1` are out. In a separate private repository, `esposito-vincenzo/dryflash-action-test`, a pull request used `esposito-vincenzo/dryflash-FZ/action@v1` with the runner from the release and the
 official firmware fetched from its host and hash-checked. One job passed and commented on the pull request; another, with a check that cannot hold, made the action fail with exit code 1 and result `fail`, as it should. That
 meets the first half of M6's definition of done. BRIEF §10 now has the screen as text in the comment, the maintainer's decision.
 
@@ -845,7 +845,7 @@ All four, run here in about 10 minutes. No release newer than the pinned one exi
 - The results on main today came from the local run, and the nightly run confirmed them without rewriting them.
 - Still open from this milestone: why the log goes silent after an OTA on Momentum, Unleashed and RogueMaster; a real proof that the `RangeError` is gone; a crash through the action on real firmware.
 
-Demo: `/compat` on the site, https://github.com/vincenzo-esposit0/dryflash-action-test/pull/1 for the action, and `node runner/bin/dryflash.mjs run <firmware.tgz> --screenshots out` for the runner.
+Demo: `/compat` on the site, https://github.com/esposito-vincenzo/dryflash-action-test/pull/1 for the action, and `node runner/bin/dryflash.mjs run <firmware.tgz> --screenshots out` for the runner.
 
 ### Design review: the look of the Firmware Hub (ADR-0018)
 

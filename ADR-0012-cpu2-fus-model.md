@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0012-cpu2-fus-model.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0012-cpu2-fus-model.md) — edit that file, not this page.
+> Generated from [`docs/adr/0012-cpu2-fus-model.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0012-cpu2-fus-model.md) — edit that file, not this page.
 
 # ADR-0012 — CPU2 is a behavioural FUS with no wireless stack; the virtual device uses Legacy sleep
 

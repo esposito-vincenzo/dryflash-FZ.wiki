@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0013-sd-card-storage.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0013-sd-card-storage.md) — edit that file, not this page.
+> Generated from [`docs/adr/0013-sd-card-storage.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0013-sd-card-storage.md) — edit that file, not this page.
 
 # ADR-0013 — The SD card is a sparse block store owned by the core; the host persists dirty blocks
 

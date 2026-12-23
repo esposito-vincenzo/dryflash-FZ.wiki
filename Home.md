@@ -8,7 +8,7 @@ hardware.
 > **Status: pre-alpha (milestone M6).** Try it at **https://app.dryflash.workers.dev**: drop a
 > firmware `.tgz` or `.dfu` on the page, or open a link with `?fw=<url>`. Firmwares boot to the Desktop on
 > virtual devices saved in your browser, apps run from the card, and a package can be installed by the
-> firmware's own updater. It can be embedded in other pages ([docs/EMBED.md](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/EMBED.md)).
+> firmware's own updater. It can be embedded in other pages ([docs/EMBED.md](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/EMBED.md)).
 > No Bluetooth and no radio stack. See [docs/ROADMAP.md](Roadmap).
 
 ## What it is — and what it is not

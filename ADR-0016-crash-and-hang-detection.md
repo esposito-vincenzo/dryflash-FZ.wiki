@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0016-crash-and-hang-detection.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0016-crash-and-hang-detection.md) — edit that file, not this page.
+> Generated from [`docs/adr/0016-crash-and-hang-detection.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0016-crash-and-hang-detection.md) — edit that file, not this page.
 
 # ADR-0016 — A crash stops the emulator; hangs and verdicts are explicit heuristics
 

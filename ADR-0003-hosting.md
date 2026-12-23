@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0003-hosting.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0003-hosting.md) — edit that file, not this page.
+> Generated from [`docs/adr/0003-hosting.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0003-hosting.md) — edit that file, not this page.
 
 # ADR-0003 — Hosting: one Cloudflare Worker with static assets
 

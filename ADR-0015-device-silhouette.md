@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0015-device-silhouette.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0015-device-silhouette.md) — edit that file, not this page.
+> Generated from [`docs/adr/0015-device-silhouette.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0015-device-silhouette.md) — edit that file, not this page.
 
 # ADR-0015 — Pixel-art device modelled on the real one, with "FL1PP3R" on the body
 

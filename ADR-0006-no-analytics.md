@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0006-no-analytics.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0006-no-analytics.md) — edit that file, not this page.
+> Generated from [`docs/adr/0006-no-analytics.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0006-no-analytics.md) — edit that file, not this page.
 
 # ADR-0006 — No analytics for now
 

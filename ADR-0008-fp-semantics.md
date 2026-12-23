@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0008-fp-semantics.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0008-fp-semantics.md) — edit that file, not this page.
+> Generated from [`docs/adr/0008-fp-semantics.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0008-fp-semantics.md) — edit that file, not this page.
 
 # ADR-0008 — Floating point follows the ARM pseudocode, not the host
 

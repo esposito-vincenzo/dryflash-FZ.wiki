@@ -1,4 +1,4 @@
-> Generated from [`docs/adr/0017-nightly-results-on-main.md`](https://github.com/vincenzo-esposit0/dryflash-FZ/blob/main/docs/adr/0017-nightly-results-on-main.md) — edit that file, not this page.
+> Generated from [`docs/adr/0017-nightly-results-on-main.md`](https://github.com/esposito-vincenzo/dryflash-FZ/blob/main/docs/adr/0017-nightly-results-on-main.md) — edit that file, not this page.
 
 # ADR-0017 — The nightly matrix commits its results to main
 
